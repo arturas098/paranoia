@@ -87,7 +87,7 @@ async function copyText(s: string) {
 function errMsg(e: unknown, t: Dict) {
   const m = e instanceof Error ? e.message : ''
   const k = (m.match(/(BAD_KEY|ENDED|TOO_LONG|NO_NICK|BAD_ID|LOCKED|RATE)/) || [])[1]
-  return k === 'RATE' ? t.err + ': ntfy limit' : k === 'ENDED' ? t.ended : k === 'LOCKED' ? t.locked : k === 'TOO_LONG' ? t.imgBig : k ? `${t.err}: ${k}` : t.err
+  return k === 'RATE' ? t.err + ': ntfy limit' : k === 'ENDED' ? t.ended : k === 'LOCKED' ? t.locked : k === 'TOO_LONG' ? t.imgBig : k ? `${t.err}: ${k}` : m ? `${t.err}: ${m.slice(0, 60)}` : t.err
 }
 const haptic = (ms = 15) => { try { navigator.vibrate?.(ms) } catch {} }
 
@@ -363,7 +363,12 @@ function FsButton() {
       }
     } catch {}
   }
-  return <button className="pa-ib" onClick={toggle} aria-label="Full screen">{on ? '🗗' : '⛶'}</button>
+  const d = on ? 'M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4' : 'M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4'
+  return (
+    <button className="pa-ib" onClick={toggle} aria-label="Full screen">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block', margin: '2px 0' }}><path d={d} /></svg>
+    </button>
+  )
 }
 function useToast() {
   const [msg, setMsg] = useState('')

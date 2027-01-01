@@ -53,7 +53,7 @@ const lt = {
   hintIcons: [
     '🔔 / 📳 / 🔕 – garsas · tik vibracija · tyla',
     '🚨 – panika: ištrina viską šiame telefone',
-    '⛶ – visas ekranas (be naršyklės juostų)',
+    '⛶ (kampeliai) – visas ekranas, be naršyklės juostų',
     '📲 – įsidėti Paranoia į pradžios ekraną',
   ],
   hintIconsOwner: [
@@ -176,7 +176,7 @@ const en: typeof lt = {
   hintIcons: [
     '🔔 / 📳 / 🔕 – sound · vibration only · silent',
     '🚨 – panic: deletes everything on this phone',
-    '⛶ – full screen (no browser bars)',
+    '⛶ (corners) – full screen, no browser bars',
     '📲 – add Paranoia to the home screen',
   ],
   hintIconsOwner: [
