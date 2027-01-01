@@ -5,7 +5,12 @@ import { useMemo, useSyncExternalStore } from 'react'
 import { b64u, ub64u, rid, importChatKey, encrypt, decrypt } from './crypto'
 import { tr } from './i18n'
 
-export const DEF_SRV = 'https://ntfy.sh'
+// ntfy.sh stopped accepting publishes from other websites (403, no CORS) in Dec 2026.
+// Temporary public server until the own ntfy (Termux + Tailscale Funnel) is up.
+export const DEF_SRV = 'https://push.tchncs.de'
+const OLD_SRV = 'https://ntfy.sh'
+/** Chats and settings saved with the old ntfy.sh address move to the current default. */
+export const normSrv = (s?: string | null) => { const v = (s || '').trim().replace(/\/+$/, ''); return !v || v === OLD_SRV ? DEF_SRV : v }
 export const BASE = (() => { try { return window.location.pathname.replace(/[^/]*$/, '') || '/' } catch { return '/' } })()
 const DAY = 24 * 3600_000
 
@@ -71,6 +76,7 @@ const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f
 const getVer = () => ver
 
 export const settings: Settings = { ownerName: '', lang: 'lt', ytApp: true, chrome: true, ask: true, pushNames: false, srv: DEF_SRV, ...jget<Partial<Settings>>('pn_settings', {}) }
+settings.srv = normSrv(settings.srv)
 const saveSettings = () => jset('pn_settings', settings)
 const prefsOf = (): Prefs => ({ ownerName: settings.ownerName, lang: settings.lang, ytApp: settings.ytApp, chrome: settings.chrome, ask: settings.ask, pushNames: settings.pushNames })
 
@@ -125,7 +131,7 @@ async function unseal(c: Chat, s: string): Promise<Ev> {
   return JSON.parse(await decrypt(await key(c), iv, ct)) as Ev
 }
 const topic = (cid: string) => 'pn9' + cid
-const srvOf = (c: Chat) => (c.srv || DEF_SRV).replace(/\/+$/, '')
+const srvOf = (c: Chat) => normSrv(c.srv)
 
 async function publish(c: Chat, ev: { e: string; [k: string]: unknown }, opt: { cache?: boolean; bytes?: Uint8Array } = {}) {
   const full = { eid: rid(14), ts: Date.now(), from: c.role, ...ev } as Ev
@@ -358,7 +364,7 @@ async function loadBlob(cid: string, id: string) {
 
 // ---------- public helpers ----------
 export function chatUrl(cid: string, raw: string, srv?: string) {
-  const s = srv && srv.replace(/\/+$/, '') !== DEF_SRV ? '&s=' + encodeURIComponent(srv) : ''
+  const s = srv && normSrv(srv) !== DEF_SRV ? '&s=' + encodeURIComponent(srv) : ''
   return `${window.location.origin}${BASE}?c=${cid}${s}#${raw}`
 }
 export function isOwnerChat(cid: string) { return chats.get(cid)?.role === 'o' }
