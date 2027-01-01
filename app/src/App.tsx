@@ -5,7 +5,7 @@ import { api, useMutation, useQuery, useNetDown, BASE, chatUrl as netChatUrl, ex
 import {
   decrypt, decryptBytes, encrypt, encryptBytes, importChatKey, newChatKey, rid,
 } from './lib/crypto'
-import { tr } from './lib/i18n'
+import { tr, curT } from './lib/i18n'
 import type { Dict } from './lib/i18n'
 import { getMode, modeIcon, nextMode, notifyBell, notifyIncoming, notifySent, setMode, unlockAudio } from './lib/sound'
 import type { NotifyMode } from './lib/sound'
@@ -317,8 +317,53 @@ function Header(p: { title: string; sub?: string; back?: () => void; av?: string
       {p.av ? <div className="pa-av s">{p.av}</div> : !p.back ? <div className="pa-lg">🔒</div> : null}
       <div className="pa-tt"><b>{p.title}</b>{p.sub ? <small>{p.sub}</small> : null}</div>
       {p.right}
+      <InstallButton />
+      <FsButton />
     </header>
   )
+}
+// Add to home screen (PWA). Chrome/Android gives a one-tap install prompt; iPhone needs Share → Add to Home Screen.
+// Checked once at load: later the page's own full screen would also match display-mode: fullscreen.
+const APP_MODE = typeof window !== 'undefined' && (['standalone', 'fullscreen', 'minimal-ui'].some((m) => window.matchMedia?.(`(display-mode: ${m})`).matches) || (navigator as unknown as { standalone?: boolean }).standalone === true)
+const isAppMode = () => APP_MODE
+function InstallButton() {
+  const install = useInstall()
+  if (isAppMode() || isInApp()) return null
+  const go = () => {
+    if (install) { void install(); return }
+    const t = curT()
+    alert(t.installTitle + '\n\n' + (isIOS() ? t.installIos : t.installAndroid))
+  }
+  return <button className="pa-ib" onClick={go} aria-label="Install">📲</button>
+}
+// Full screen: hides the browser's address bar and Android's status/navigation bars.
+function fsEl() { return document.fullscreenElement || (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement || null }
+function fsCan() {
+  const r = document.documentElement as unknown as { requestFullscreen?: unknown; webkitRequestFullscreen?: unknown }
+  return !!(r.requestFullscreen || r.webkitRequestFullscreen)
+}
+function FsButton() {
+  const [on, setOn] = useState(() => !!fsEl())
+  useEffect(() => {
+    const f = () => setOn(!!fsEl())
+    document.addEventListener('fullscreenchange', f)
+    document.addEventListener('webkitfullscreenchange', f)
+    return () => { document.removeEventListener('fullscreenchange', f); document.removeEventListener('webkitfullscreenchange', f) }
+  }, [])
+  if (!fsCan() || (APP_MODE && !on && window.matchMedia?.('(display-mode: fullscreen)').matches)) return null
+  const toggle = () => {
+    try {
+      if (fsEl()) {
+        const d = document as unknown as { exitFullscreen?: () => Promise<void>; webkitExitFullscreen?: () => void }
+        void (d.exitFullscreen ? d.exitFullscreen() : d.webkitExitFullscreen?.())
+      } else {
+        const r = document.documentElement as unknown as { requestFullscreen?: (o?: object) => Promise<void>; webkitRequestFullscreen?: () => void }
+        if (r.requestFullscreen) void r.requestFullscreen({ navigationUI: 'hide' }).catch(() => {})
+        else r.webkitRequestFullscreen?.()
+      }
+    } catch {}
+  }
+  return <button className="pa-ib" onClick={toggle} aria-label="Full screen">{on ? '🗗' : '⛶'}</button>
 }
 function useToast() {
   const [msg, setMsg] = useState('')
@@ -357,7 +402,7 @@ function ChatView(p: {
   const send = useMutation(api.paranoia.send)
   const ttlM = useMutation(api.paranoia.setMsgTtl)
   const [ttlOpen, setTtlOpen] = useState(false)
-  const [hintOff, setHintOff] = useState(() => lsGet('pn_hint_off') === '1')
+  const [hintOff, setHintOff] = useState(() => lsGet('pn_hint2_off') === '1')
   const sendBlob = useMutation(api.paranoia.sendBlob)
   const likeM = useMutation(api.paranoia.toggleLike)
   const destroyM = useMutation(api.paranoia.destroyIn60)
@@ -545,9 +590,11 @@ function ChatView(p: {
       <div className="pa-msgs" ref={box} onClick={() => { if (held.current) { held.current = false; return } setKbOpen(false); setSel(null); setTtlOpen(false) }}>
         {!hintOff ? (
           <div className="pa-hint">
-            <button onClick={(e) => { e.stopPropagation(); lsSet('pn_hint_off', '1'); setHintOff(true) }} aria-label="close">✕</button>
+            <button onClick={(e) => { e.stopPropagation(); lsSet('pn_hint2_off', '1'); setHintOff(true) }} aria-label="close">✕</button>
             <b>{p.t.hintTitle}</b>
             {p.t.hints.map((h) => <div key={h}>{h}</div>)}
+            {p.t.hintIcons.map((h) => <div key={h}>{h}</div>)}
+            {p.me === 'o' ? p.t.hintIconsOwner.map((h) => <div key={h}>{h}</div>) : null}
           </div>
         ) : null}
         {!p.msgs ? <div className="pa-empty">{p.t.loading}</div>

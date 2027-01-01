@@ -50,6 +50,21 @@ const lt = {
   pushPromptText: 'Sužinosi, kai parašys – kol Paranoia atidaryta arba veikia fone. Paspausk ir leisk.',
   pushPromptBtn: '🔔 Įjungti pranešimus', later: 'Vėliau',
   pushPromptNote: 'Pranešime bus tik „Nauja žinutė“ – žinutės tekstas niekada nerodomas.',
+  hintIcons: [
+    '🔔 / 📳 / 🔕 – garsas · tik vibracija · tyla',
+    '🚨 – panika: ištrina viską šiame telefone',
+    '⛶ – visas ekranas (be naršyklės juostų)',
+    '📲 – įsidėti Paranoia į pradžios ekraną',
+  ],
+  hintIconsOwner: [
+    '⧉ – kopijuoti pokalbio nuorodą',
+    '🗑 – ištrinti pokalbį visam laikui',
+    '📱 – atrišti nuo telefono',
+  ],
+  installTitle: 'Įsidėti į pradžios ekraną',
+  installIos: 'iPhone: apačioje spausk „Bendrinti“ ⬆️ → „Į pradžios ekraną“ → „Pridėti“. Tada atidaryk Paranoia iš ikonos.',
+  installAndroid: 'Chrome: viršuje dešinėje ⋮ → „Įdiegti programą“ arba „Pridėti prie pradžios ekrano“. Tada atidaryk Paranoia iš ikonos – ji atsidarys per visą ekraną.',
+  installDone: 'Jau įdiegta ✓',
   hintTitle: 'Kaip naudotis',
   hints: [
     '👆👆 Du kartus bakstelėk žinutę – Like',
@@ -158,6 +173,21 @@ const en: typeof lt = {
   pushPromptText: 'Know when a message arrives – while Paranoia is open or in the background. Tap and allow.',
   pushPromptBtn: '🔔 Turn on notifications', later: 'Later',
   pushPromptNote: 'The notification only says “New message” – the message text is never shown.',
+  hintIcons: [
+    '🔔 / 📳 / 🔕 – sound · vibration only · silent',
+    '🚨 – panic: deletes everything on this phone',
+    '⛶ – full screen (no browser bars)',
+    '📲 – add Paranoia to the home screen',
+  ],
+  hintIconsOwner: [
+    '⧉ – copy the chat link',
+    '🗑 – delete the chat forever',
+    '📱 – unbind from the phone',
+  ],
+  installTitle: 'Add to home screen',
+  installIos: 'iPhone: tap “Share” ⬆️ at the bottom → “Add to Home Screen” → “Add”. Then open Paranoia from the icon.',
+  installAndroid: 'Chrome: top right ⋮ → “Install app” or “Add to Home screen”. Then open Paranoia from the icon – it opens full screen.',
+  installDone: 'Already installed ✓',
   hintTitle: 'How it works',
   hints: [
     '👆👆 Double-tap a message – Like',
@@ -218,6 +248,10 @@ const en: typeof lt = {
 
 export const T = { lt, en }
 export type Dict = typeof lt
+let cur: Dict | null = null
 export function tr(lang: string | undefined): Dict {
-  return lang === 'en' ? en : lt
+  cur = lang === 'en' ? en : lt
+  return cur
 }
+/** Dictionary of the language last picked on screen (for small shared widgets). */
+export const curT = (): Dict => cur ?? lt
