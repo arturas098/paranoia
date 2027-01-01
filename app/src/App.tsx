@@ -805,7 +805,7 @@ function NeedKey(p: { cid: string; onKey: (raw: string) => void }) {
   async function paste() {
     try {
       const txt = await navigator.clipboard.readText()
-      const m = txt.match(new RegExp('[?&]c=' + p.cid + '#([A-Za-z0-9_-]{40,50})'))
+      const m = txt.match(new RegExp('[?&]c=' + p.cid + '[^#\\s]*#([A-Za-z0-9_-]{40,50})'))
       if (m) p.onKey(m[1]); else setErr(t.pasteFail)
     } catch { setErr(t.pasteFail) }
   }
@@ -849,6 +849,30 @@ function ToolsBar(p: { t: Dict; save: (k: { endpoint: string; p256dh: string; au
 
 // ---------- SENDER ----------
 function Sender(p: { cid: string; raw: string; srv?: string }) {
+  // Messenger / Instagram etc. have their own in-app browser with separate storage: opening the link there
+  // would bind a one-device link to that browser. So there: no opening, no binding – only "open in Chrome".
+  if (isInApp()) return <InAppGate cid={p.cid} raw={p.raw} srv={p.srv} />
+  return <SenderChat {...p} />
+}
+function InAppGate(p: { cid: string; raw: string; srv?: string }) {
+  const t = curT()
+  const fullUrl = chatUrl(p.cid, p.raw, p.srv)
+  const [copied, setCopied] = useState(false)
+  const go = async () => {
+    if (await copyText(fullUrl)) setCopied(true)
+    if (!isIOS()) window.location.href = chromeIntent(`${BASE}?c=${p.cid}${p.srv ? '&s=' + encodeURIComponent(p.srv) : ''}`)
+  }
+  return (
+    <div className="pa">
+      <Header title="Paranoia" />
+      <Center icon="🌐" title={t.gateTitle} text={isIOS() ? t.gateIos : t.gateAndroid}>
+        <button className="pa-btn" onClick={() => void go()}>{isIOS() ? t.gateCopy : t.openInChrome}</button>
+        {copied ? <p className="pa-note">{t.gateCopied}</p> : null}
+      </Center>
+    </div>
+  )
+}
+function SenderChat(p: { cid: string; raw: string; srv?: string }) {
   const dev = useMemo(() => getDev(), [])
   const data = useQuery(api.paranoia.chatMsgs, { cid: p.cid, dev })
   const prefs = useQuery(api.paranoia.publicSettings, { cid: p.cid })
